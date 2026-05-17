@@ -1,0 +1,163 @@
+{% extends "base.html" %}
+
+{% block title %}Query History - Speak2Query{% endblock %}
+
+{% block content %}
+<div class="flex items-center justify-center py-10">
+    <div class="bg-white p-8 rounded-2xl shadow-2xl w-full max-w-4xl">
+        <h1 class="text-3xl font-extrabold text-center text-gray-800 mb-6">Query History</h1>
+        
+        {% if queries %}
+            <!-- Search and Filter Section -->
+            <div class="mb-6 flex flex-col items-center bg-gray-100 p-4 rounded-xl shadow-md">
+                <div class="w-full flex gap-4">
+                    <input type="text" id="searchQuery" class="flex-1 border border-gray-300 p-3 rounded-lg focus:ring-2 focus:ring-blue-400 outline-none" placeholder="Search in queries...">
+                    <select id="filterType" class="border border-gray-300 p-3 rounded-lg focus:ring-2 focus:ring-blue-400 outline-none">
+                        <option value="all">All Queries</option>
+                        <option value="today">Today</option>
+                        <option value="week">This Week</option>
+                        <option value="month">This Month</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Queries Table -->
+            <div class="overflow-x-auto bg-gray-100 p-4 rounded-xl shadow-md">
+                <table class="min-w-full bg-white border border-gray-300 rounded-xl overflow-hidden">
+                    <thead class="bg-gray-200">
+                        <tr>
+                            <th class="px-6 py-4 text-left text-sm font-semibold text-gray-700">Natural Query</th>
+                            <th class="px-6 py-4 text-left text-sm font-semibold text-gray-700">SQL Query</th>
+                            <th class="px-6 py-4 text-left text-sm font-semibold text-gray-700">Date</th>
+                            <th class="px-6 py-4 text-center text-sm font-semibold text-gray-700">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-200">
+                        {% for query in queries %}
+                        <tr class="hover:bg-gray-50 transition-colors">
+                            <td class="px-6 py-4 text-sm text-gray-700">{{ query[0] }}</td>
+                            <td class="px-6 py-4">
+                                <code class="bg-gray-100 px-2 py-1 rounded text-sm text-blue-600 font-mono">{{ query[1] }}</code>
+                            </td>
+                            <td class="px-6 py-4 text-sm text-gray-500">
+                                {{ query[2].strftime('%Y-%m-%d %H:%M:%S') }}
+                            </td>
+                            <td class="px-6 py-4 text-center">
+                                <button onclick="rerunQuery('{{ query[0] }}')" class="text-blue-600 hover:text-blue-800 mr-2" title="Rerun Query">
+                                    <i class="fas fa-redo"></i>
+                                </button>
+                                <button onclick="copyQuery('{{ query[1] }}')" class="text-green-600 hover:text-green-800" title="Copy SQL">
+                                    <i class="fas fa-copy"></i>
+                                </button>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Pagination -->
+            {% if total_pages > 1 %}
+            <div class="mt-6 flex justify-center">
+                <nav class="relative z-0 inline-flex rounded-md shadow-sm -space-x-px" aria-label="Pagination">
+                    {% if page > 1 %}
+                    <a href="{{ url_for('query_history', page=page-1) }}" 
+                       class="relative inline-flex items-center px-4 py-2 rounded-l-md border border-gray-300 bg-white text-sm font-medium text-gray-700 hover:bg-gray-50">
+                        <i class="fas fa-chevron-left mr-2"></i>
+                        Previous
+                    </a>
+                    {% endif %}
+                    
+                    {% for p in range(1, total_pages + 1) %}
+                    <a href="{{ url_for('query_history', page=p) }}" 
+                       class="relative inline-flex items-center px-4 py-2 border border-gray-300 bg-white text-sm font-medium {% if p == page %}text-blue-600 bg-blue-50{% else %}text-gray-700 hover:bg-gray-50{% endif %}">
+                        {{ p }}
+                    </a>
+                    {% endfor %}
+                    
+                    {% if page < total_pages %}
+                    <a href="{{ url_for('query_history', page=page+1) }}" 
+                       class="relative inline-flex items-center px-4 py-2 rounded-r-md border border-gray-300 bg-white text-sm font-medium text-gray-700 hover:bg-gray-50">
+                        Next
+                        <i class="fas fa-chevron-right ml-2"></i>
+                    </a>
+                    {% endif %}
+                </nav>
+            </div>
+            {% endif %}
+        {% else %}
+            <!-- Empty State -->
+            <div class="text-center py-12 bg-gray-100 rounded-xl shadow-md">
+                <i class="fas fa-history fa-4x text-gray-400 mb-4"></i>
+                <h3 class="text-xl font-semibold text-gray-700 mb-2">No Queries Yet</h3>
+                <p class="text-gray-600 mb-6">Your query history will appear here once you start making queries.</p>
+                <a href="{{ url_for('dashboard') }}" 
+                   class="inline-flex items-center px-6 py-3 border border-transparent text-base font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700 transition">
+                    <i class="fas fa-arrow-left mr-2"></i>
+                    Back to Dashboard
+                </a>
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+{% block extra_js %}
+<script>
+    // Function to copy SQL query to clipboard
+    function copyQuery(sql) {
+        navigator.clipboard.writeText(sql).then(() => {
+            // Show a temporary success message
+            const toast = document.createElement('div');
+            toast.className = 'fixed bottom-4 right-4 bg-green-500 text-white px-6 py-3 rounded-lg shadow-lg';
+            toast.textContent = 'SQL copied to clipboard!';
+            document.body.appendChild(toast);
+            setTimeout(() => toast.remove(), 2000);
+        });
+    }
+
+    // Function to rerun a query
+    function rerunQuery(query) {
+        document.querySelector('#queryInput').value = query;
+        convertQuery();
+    }
+
+    // Search functionality
+    document.querySelector('#searchQuery').addEventListener('input', function(e) {
+        const searchText = e.target.value.toLowerCase();
+        document.querySelectorAll('tbody tr').forEach(row => {
+            const naturalQuery = row.cells[0].textContent.toLowerCase();
+            const sqlQuery = row.cells[1].textContent.toLowerCase();
+            row.style.display = naturalQuery.includes(searchText) || sqlQuery.includes(searchText) ? '' : 'none';
+        });
+    });
+
+    // Filter functionality
+    document.querySelector('#filterType').addEventListener('change', function(e) {
+        const filterValue = e.target.value;
+        const today = new Date();
+        const rows = document.querySelectorAll('tbody tr');
+        
+        rows.forEach(row => {
+            const dateStr = row.cells[2].textContent;
+            const queryDate = new Date(dateStr);
+            
+            switch(filterValue) {
+                case 'today':
+                    row.style.display = queryDate.toDateString() === today.toDateString() ? '' : 'none';
+                    break;
+                case 'week':
+                    const weekAgo = new Date(today.getTime() - 7 * 24 * 60 * 60 * 1000);
+                    row.style.display = queryDate >= weekAgo ? '' : 'none';
+                    break;
+                case 'month':
+                    const monthAgo = new Date(today.getTime() - 30 * 24 * 60 * 60 * 1000);
+                    row.style.display = queryDate >= monthAgo ? '' : 'none';
+                    break;
+                default:
+                    row.style.display = '';
+            }
+        });
+    });
+</script>
+{% endblock %}
+{% endblock %} 

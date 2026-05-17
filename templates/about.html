@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+
+{% block title %}About - Speak2Query{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-12">
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    <h1 class="card-title text-center mb-4">About Speak2Query</h1>
+                    <p class="lead text-center">
+                        Convert natural language to SQL queries with ease
+                    </p>
+
+                    <div class="mt-5">
+                        <h2 class="h4">What is Speak2Query?</h2>
+                        <p>
+                            Speak2Query is an innovative tool that bridges the gap between natural language and SQL queries. 
+                            It allows users to interact with their databases using everyday language, making data analysis 
+                            accessible to everyone, regardless of their SQL expertise.
+                        </p>
+                    </div>
+
+                    <div class="row mt-5">
+                        <div class="col-md-4">
+                            <div class="text-center mb-4">
+                                <i class="fas fa-language fa-3x text-primary"></i>
+                                <h3 class="h5 mt-3">Natural Language Processing</h3>
+                                <p class="small">
+                                    Simply describe what you want to know about your data, and let our advanced AI convert it into precise SQL queries.
+                                </p>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="text-center mb-4">
+                                <i class="fas fa-database fa-3x text-primary"></i>
+                                <h3 class="h5 mt-3">Multiple File Support</h3>
+                                <p class="small">
+                                    Upload and analyze multiple CSV files simultaneously. Our system automatically handles table creation and data import.
+                                </p>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="text-center mb-4">
+                                <i class="fas fa-history fa-3x text-primary"></i>
+                                <h3 class="h5 mt-3">Query History</h3>
+                                <p class="small">
+                                    Keep track of all your queries with our comprehensive history feature. Review and reuse previous queries effortlessly.
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mt-5">
+                        <h2 class="h4">Example Queries</h2>
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>Natural Language</th>
+                                        <th>SQL Query</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td>Show all records</td>
+                                        <td><code>SELECT * FROM table_name;</code></td>
+                                    </tr>
+                                    <tr>
+                                        <td>Find the average age of users</td>
+                                        <td><code>SELECT AVG(age) FROM users;</code></td>
+                                    </tr>
+                                    <tr>
+                                        <td>Show top 5 products by sales</td>
+                                        <td><code>SELECT product_name, SUM(sales) as total_sales FROM products GROUP BY product_name ORDER BY total_sales DESC LIMIT 5;</code></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="mt-5 text-center">
+                        <h2 class="h4">Need Help?</h2>
+                        <p>
+                            If you have any questions or need assistance, don't hesitate to reach out to our support team.
+                        </p>
+                        <a href="mailto:support@speak2query.com" class="btn btn-primary">
+                            <i class="fas fa-envelope me-2"></i>Contact Support
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %} 

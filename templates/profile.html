@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+
+{% block title %}Profile - Speak2Query{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col">
+            <h2 class="h3 mb-0">Profile Settings</h2>
+            <p class="text-muted">Manage your account settings and view your statistics</p>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Profile Information -->
+        <div class="col-md-4 mb-4">
+            <div class="card">
+                <div class="card-body text-center">
+                    <div class="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center mx-auto mb-3" style="width: 150px; height: 150px; font-size: 4rem;">
+                        <i class="fas fa-user"></i>
+                    </div>
+                    <h4>{{ user_info[0] }}</h4>
+                    <p class="text-muted">Member since {{ user_info[2].strftime('%B %d, %Y') }}</p>
+                    <p class="text-muted">Last login: {{ user_info[3].strftime('%Y-%m-%d %H:%M:%S') }}</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Account Settings -->
+        <div class="col-md-8 mb-4">
+            <div class="card">
+                <div class="card-body">
+                    <h5 class="card-title mb-4">Account Settings</h5>
+                    <form action="{{ url_for('update_profile') }}" method="POST">
+                        <div class="mb-3">
+                            <label for="email" class="form-label">Email Address</label>
+                            <input type="email" class="form-control" id="email" name="email" value="{{ user_info[1] }}">
+                        </div>
+                        <div class="mb-3">
+                            <label for="current_password" class="form-label">Current Password</label>
+                            <input type="password" class="form-control" id="current_password" name="current_password">
+                        </div>
+                        <div class="mb-3">
+                            <label for="new_password" class="form-label">New Password</label>
+                            <input type="password" class="form-control" id="new_password" name="new_password">
+                            <div class="form-text">Leave blank if you don't want to change the password</div>
+                        </div>
+                        <button type="submit" class="btn btn-primary">Update Profile</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Statistics -->
+        <div class="col-md-6 mb-4">
+            <div class="card">
+                <div class="card-body">
+                    <h5 class="card-title">Statistics</h5>
+                    <div class="row g-4">
+                        <div class="col-6">
+                            <div class="border rounded p-3 text-center">
+                                <h3 class="h2 mb-2">{{ file_stats[0] }}</h3>
+                                <p class="text-muted mb-0">Total Files</p>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="border rounded p-3 text-center">
+                                <h3 class="h2 mb-2">{{ file_stats[1] or 0 }}</h3>
+                                <p class="text-muted mb-0">Total Rows</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Recent Files -->
+        <div class="col-md-6 mb-4">
+            <div class="card">
+                <div class="card-body">
+                    <h5 class="card-title">Recent Files</h5>
+                    <div class="list-group list-group-flush">
+                        {% for file in recent_files %}
+                        <div class="list-group-item">
+                            <div class="d-flex w-100 justify-content-between">
+                                <h6 class="mb-1">{{ file[1] }}</h6>
+                                <small class="text-muted">{{ file[2].strftime('%Y-%m-%d') }}</small>
+                            </div>
+                            <small class="text-muted">{{ file[0] }}</small>
+                        </div>
+                        {% else %}
+                        <div class="list-group-item">No files uploaded yet</div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Password validation
+    document.querySelector('form').addEventListener('submit', function(e) {
+        const currentPassword = document.getElementById('current_password');
+        const newPassword = document.getElementById('new_password');
+        
+        if (newPassword.value && newPassword.value.length < 6) {
+            e.preventDefault();
+            alert('New password must be at least 6 characters long');
+        }
+        
+        if (newPassword.value && !currentPassword.value) {
+            e.preventDefault();
+            alert('Please enter your current password to change to a new password');
+        }
+    });
+</script>
+{% endblock %} 

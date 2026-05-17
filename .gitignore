@@ -1,0 +1,15 @@
+# Python bytecode / caches
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Environment variables & secrets
+*.env
+key2.env
+
+# User uploaded files & dynamic databases
+uploads/
+
+# OS generated files
+.DS_Store
+Thumbs.db

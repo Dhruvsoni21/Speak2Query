@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Speak2Query - Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gradient-to-r from-green-400 to-blue-500 min-h-screen text-gray-900">
+    <!-- Navigation Bar -->
+    <nav class="bg-white shadow-md">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16">
+                <div class="flex">
+                    <div class="flex-shrink-0 flex items-center">
+                        <a href="{{ url_for('dashboard') }}" class="text-2xl font-bold text-gray-800">Speak2Query</a>
+                    </div>
+                    <div class="hidden sm:ml-6 sm:flex sm:space-x-8">
+                        <a href="{{ url_for('dashboard') }}" 
+                           class="border-blue-500 text-gray-900 inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium">
+                            Dashboard
+                        </a>
+                        <a href="{{ url_for('query_history') }}"
+                           class="border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700 inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium">
+                            Query History
+                        </a>
+                        <a href="{{ url_for('about') }}"
+                           class="border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700 inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium">
+                            About
+                        </a>
+                    </div>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <a href="{{ url_for('profile') }}" class="text-gray-500 hover:text-gray-700">
+                        <div class="flex items-center space-x-2">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                            </svg>
+                            <span>{{ username }}</span>
+                        </div>
+                    </a>
+                    <a href="{{ url_for('logout') }}" class="bg-red-500 text-white px-4 py-2 rounded-lg hover:bg-red-600 transition font-semibold">
+                        Logout
+                    </a>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Mobile menu button -->
+        <div class="sm:hidden">
+            <div class="px-2 pt-2 pb-3 space-y-1">
+                <a href="{{ url_for('dashboard') }}" class="bg-blue-50 border-blue-500 text-blue-700 block pl-3 pr-4 py-2 border-l-4 text-base font-medium">Dashboard</a>
+                <a href="{{ url_for('query_history') }}" class="border-transparent text-gray-500 hover:bg-gray-50 hover:border-gray-300 hover:text-gray-700 block pl-3 pr-4 py-2 border-l-4 text-base font-medium">Query History</a>
+                <a href="{{ url_for('about') }}" class="border-transparent text-gray-500 hover:bg-gray-50 hover:border-gray-300 hover:text-gray-700 block pl-3 pr-4 py-2 border-l-4 text-base font-medium">About</a>
+                <a href="{{ url_for('profile') }}" class="border-transparent text-gray-500 hover:bg-gray-50 hover:border-gray-300 hover:text-gray-700 block pl-3 pr-4 py-2 border-l-4 text-base font-medium">Profile</a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Flash Messages -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            <div class="max-w-4xl mx-auto mt-4">
+                {% for category, message in messages %}
+                    <div class="mb-4 p-3 rounded-lg {% if category == 'error' %}bg-red-100 text-red-700{% elif category == 'success' %}bg-green-100 text-green-700{% else %}bg-blue-100 text-blue-700{% endif %}">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+    {% endwith %}
+
+    <!-- Main Content -->
+    <div class="flex items-center justify-center py-10">
+        <div class="bg-white p-8 rounded-2xl shadow-2xl w-full max-w-4xl">
+            <h1 class="text-3xl font-extrabold text-center text-gray-800 mb-6">Upload CSV and Convert Speech/Text to SQL</h1>
+            
+            <!-- Upload CSV Form -->
+            <form id="uploadForm" class="mb-6 flex flex-col items-center bg-gray-100 p-4 rounded-xl shadow-md" enctype="multipart/form-data">
+                <input type="file" id="csvFile" name="file" class="mb-3 p-3 border border-gray-300 rounded w-full focus:ring-2 focus:ring-blue-400 outline-none" required>
+                <button type="submit" class="bg-blue-600 text-white px-5 py-2 rounded-lg hover:bg-blue-700 transition font-semibold">Upload</button>
+            </form>
+            <p id="uploadStatus" class="text-center text-green-700 font-semibold"></p>
+            
+            <!-- File Selection Dropdown -->
+            <div class="mt-4 mb-6 bg-gray-100 p-4 rounded-xl shadow-md">
+                <h3 class="text-lg font-semibold text-gray-800 mb-3">Select a File to Query</h3>
+                <select id="fileSelector" class="w-full p-2 border border-gray-300 rounded focus:ring-2 focus:ring-blue-400 outline-none">
+                    <option value="">-- Select a file --</option>
+                    {% if user_files %}
+                        {% for file in user_files %}
+                            <option value="{{ file.id }}">{{ file.filename }} ({{ file.upload_date.strftime('%Y-%m-%d %H:%M') if file.upload_date else 'Unknown date' }})</option>
+                        {% endfor %}
+                    {% else %}
+                        <option value="" disabled>No files uploaded yet</option>
+                    {% endif %}
+                </select>
+                <div id="fileDetails" class="mt-3 text-sm text-gray-600"></div>
+            </div>
+            
+            <!-- Convert Text to SQL -->
+            <h2 class="text-2xl font-semibold text-gray-800 mt-6 text-center">Convert Speech/Text to SQL</h2>
+            <div class="mt-4 flex flex-col items-center bg-gray-100 p-4 rounded-xl shadow-md">
+                <input type="text" id="queryInput" class="border border-gray-300 p-3 rounded-lg w-full focus:ring-2 focus:ring-green-400 outline-none" placeholder="Enter your query">
+                <div class="flex flex-row mt-4 gap-4">
+                    <button onclick="convertQuery()" class="bg-green-600 text-white px-5 py-2 rounded-lg hover:bg-green-700 transition font-semibold">Convert</button>
+                    <button id="startRecording" class="bg-purple-600 text-white px-5 py-2 rounded-lg hover:bg-purple-700 transition font-semibold flex items-center">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z" />
+                        </svg>
+                        Voice Query
+                    </button>
+                </div>
+                <p id="recordingStatus" class="mt-2 text-gray-600"></p>
+            </div>
+            
+            <!-- Query Display -->
+            <div class="mt-6 text-center">
+                <p class="font-bold text-lg">Generated SQL Query:</p>
+                <p id="queryText" class="bg-gray-200 p-3 rounded-lg font-mono text-gray-700 mt-2 shadow-md"></p>
+            </div>
+
+            <!-- Query Result Table -->
+            <div class="overflow-x-auto mt-6 bg-gray-100 p-4 rounded-xl shadow-md">
+                <table class="min-w-full bg-white border border-gray-300 rounded-xl overflow-hidden">
+                    <thead>
+                        <tr id="tableHeader" class="bg-gray-300 border-b text-gray-800"></tr>
+                    </thead>
+                    <tbody id="tableBody"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script>
+        // Global variable to store the current table name
+        let currentTableName = "";
+
+        // Handle file uploads
+        document.getElementById("uploadForm").addEventListener("submit", function (event) {
+            event.preventDefault();
+            let formData = new FormData();
+            let fileInput = document.getElementById("csvFile");
+
+            if (!fileInput.files.length) {
+                alert("Please select a file first!");
+                return;
+            }
+
+            formData.append("file", fileInput.files[0]);
+
+            fetch("/upload", {
+                method: "POST",
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.error) {
+                    alert(data.error);
+                } else {
+                    document.getElementById("uploadStatus").innerText = data.message || "File uploaded successfully";
+                    // Reload page to refresh file list
+                    setTimeout(() => {
+                        window.location.reload();
+                    }, 1500);
+                }
+            })
+            .catch(error => {
+                console.error("Upload Error:", error);
+                alert("An error occurred during upload. Please try again.");
+            });
+        });
+
+        // Handle file selection
+        document.getElementById("fileSelector").addEventListener("change", function() {
+            const fileId = this.value;
+            if (!fileId) {
+                document.getElementById("fileDetails").innerHTML = "";
+                currentTableName = "";
+                return;
+            }
+
+            fetch("/get_file_data", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ file_id: fileId })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.error) {
+                    document.getElementById("fileDetails").innerHTML = 
+                        `<span class="text-red-600">${data.error}</span>`;
+                    currentTableName = "";
+                } else {
+                    currentTableName = data.table_name;
+                    
+                    // Display sample data info
+                    let columnsText = data.columns.join(", ");
+                    document.getElementById("fileDetails").innerHTML = 
+                        `<span class="font-semibold">Selected table:</span> ${data.table_name}<br>` +
+                        `<span class="font-semibold">Columns:</span> ${columnsText}<br>` +
+                        `<span class="font-semibold">Sample data available:</span> ${data.sample_data.length} rows`;
+                }
+            })
+            .catch(error => {
+                console.error("File Selection Error:", error);
+                document.getElementById("fileDetails").innerHTML = 
+                    `<span class="text-red-600">Error loading file details</span>`;
+                currentTableName = "";
+            });
+        });
+
+        // Convert query function
+        function convertQuery() {
+            let userInput = document.getElementById("queryInput").value;
+            if (!userInput) {
+                alert("Please enter a query");
+                return;
+            }
+            
+            if (!currentTableName) {
+                alert("Please select a file from the dropdown first");
+                return;
+            }
+            
+            fetch("/convert", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ 
+                    query: userInput,
+                    table_name: currentTableName
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.error) {
+                    document.getElementById("queryText").innerText = "Error: " + data.error;
+                    displayTable({error: data.error});
+                } else {
+                    document.getElementById("queryText").innerText = data.query;
+                    displayTable(data.result);
+                }
+            })
+            .catch(error => {
+                console.error("Query Error:", error);
+                document.getElementById("queryText").innerText = "Error: Could not process query";
+                displayTable({error: "Could not process query"});
+            });
+        }
+
+        // Display table results
+        function displayTable(result) {
+            let tableHeader = document.getElementById("tableHeader");
+            let tableBody = document.getElementById("tableBody");
+            tableHeader.innerHTML = "";
+            tableBody.innerHTML = "";
+
+            if (result.error || !result.columns || !result.data) {
+                let tr = document.createElement("tr");
+                let td = document.createElement("td");
+                td.className = "p-3 border text-center text-gray-700";
+                td.colSpan = "100%";
+                td.textContent = result.error || "No data found";
+                tr.appendChild(td);
+                tableBody.appendChild(tr);
+                return;
+            }
+
+            result.columns.forEach(header => {
+                let th = document.createElement("th");
+                th.className = "p-3 border text-left font-semibold";
+                th.textContent = header;
+                tableHeader.appendChild(th);
+            });
+
+            result.data.forEach(row => {
+                let tr = document.createElement("tr");
+                tr.className = "hover:bg-gray-100";
+                row.forEach(cell => {
+                    let td = document.createElement("td");
+                    td.className = "p-3 border text-gray-700";
+                    td.textContent = cell !== null ? cell.toString() : "";
+                    tr.appendChild(td);
+                });
+                tableBody.appendChild(tr);
+            });
+        }
+
+        // Voice Input
+        document.getElementById("startRecording").addEventListener("click", function () {
+            if (!window.SpeechRecognition && !window.webkitSpeechRecognition) {
+                alert("Speech recognition is not supported in your browser");
+                document.getElementById("recordingStatus").innerText = "Speech recognition not supported";
+                return;
+            }
+            
+            const recognition = new (window.SpeechRecognition || window.webkitSpeechRecognition)();
+            recognition.lang = "en-US";
+            recognition.interimResults = false;
+            recognition.maxAlternatives = 1;
+
+            document.getElementById("recordingStatus").innerText = "Listening...";
+
+            recognition.start();
+
+            recognition.onresult = function (event) {
+                const transcript = event.results[0][0].transcript;
+                document.getElementById("queryInput").value = transcript;
+                document.getElementById("recordingStatus").innerText = "Voice input received.";
+                
+                // Auto-convert after voice input if a file is selected
+                if (currentTableName) {
+                    setTimeout(convertQuery, 500);
+                }
+            };
+
+            recognition.onerror = function (event) {
+                console.error("Speech recognition error:", event.error);
+                document.getElementById("recordingStatus").innerText = "Error: " + event.error;
+            };
+
+            recognition.onend = function () {
+                if (document.getElementById("recordingStatus").innerText === "Listening...") {
+                    document.getElementById("recordingStatus").innerText = "No voice input detected.";
+                }
+            };
+        });
+    </script>
+</body>
+</html>
